@@ -1,0 +1,3 @@
+Folder ini akan diisi di langkah berikutnya:
+- sheetsService.js  -> koneksi baca/tulis ke Google Sheets
+- geminiService.js  -> koneksi ke Gemini AI

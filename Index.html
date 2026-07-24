@@ -1,0 +1,343 @@
+<!-- ============================================================
+     DASHBOARD CS — BOT WHATSAPP AI
+     File ini di-render oleh Code.gs (doGet). Simpan sebagai file
+     HTML bernama persis "Index" di project Apps Script kamu.
+     ============================================================ -->
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard CS - Bot WhatsApp AI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#EDFAF8', 100: '#D2F3EE', 500: '#0F766E', 600: '#0D6560', 700: '#0B534F',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+
+    @keyframes pulse-ring {
+      0%   { box-shadow: 0 0 0 0 rgba(16,185,129,0.55); }
+      70%  { box-shadow: 0 0 0 6px rgba(16,185,129,0); }
+      100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); }
+    }
+    .pulse-ai { animation: pulse-ring 2s infinite; }
+
+    .chat-row.active { background-color: rgba(15,118,110,0.35) !important; }
+
+    .fade-in { animation: fadeIn 0.15s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="h-screen w-screen overflow-hidden bg-slate-50 text-slate-800">
+  <div class="flex h-full w-full">
+
+    <!-- ============ SIDEBAR ============ -->
+    <aside class="w-[320px] shrink-0 bg-slate-900 text-slate-100 flex flex-col h-full">
+      <div class="px-5 pt-5 pb-4 border-b border-slate-800">
+        <div class="flex items-center gap-2">
+          <div class="w-7 h-7 rounded-md bg-brand-500 flex items-center justify-center text-sm font-bold">W</div>
+          <h1 class="text-base font-semibold tracking-tight">Dashboard CS</h1>
+        </div>
+        <p class="text-xs text-slate-400 mt-1">Kontrol Bot WhatsApp AI</p>
+      </div>
+
+      <div class="px-5 py-3 flex items-center justify-between text-xs text-slate-400 border-b border-slate-800/70">
+        <span id="chatCount">0 chat aktif</span>
+        <span class="flex items-center gap-1.5">
+          <span id="refreshDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          <span id="refreshLabel">live</span>
+        </span>
+      </div>
+
+      <div id="chatList" class="flex-1 overflow-y-auto divide-y divide-slate-800/70">
+        <!-- diisi via JS -->
+      </div>
+
+      <div id="sidebarEmpty" class="hidden flex-1 flex flex-col items-center justify-center px-6 text-center text-slate-500">
+        <p class="text-sm">Belum ada chat masuk.</p>
+        <p class="text-xs mt-1">Chat baru dari klien akan otomatis muncul di sini.</p>
+      </div>
+    </aside>
+
+    <!-- ============ MAIN PANEL ============ -->
+    <main class="flex-1 h-full flex flex-col">
+
+      <!-- Empty state (belum pilih chat) -->
+      <div id="emptyState" class="flex-1 flex flex-col items-center justify-center text-slate-400">
+        <div class="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center mb-3">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-4l-4 4v-4z" />
+          </svg>
+        </div>
+        <p class="text-sm">Pilih salah satu chat di sebelah kiri</p>
+      </div>
+
+      <!-- Detail chat terpilih -->
+      <div id="chatDetail" class="hidden flex-1 flex flex-col h-full fade-in">
+
+        <!-- Header -->
+        <header class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-white">
+          <div>
+            <h2 id="detailName" class="text-sm font-semibold text-slate-800">—</h2>
+            <p id="detailNumber" class="text-xs mono text-slate-400 mt-0.5">—</p>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2 text-xs">
+              <span class="text-slate-400">Mode</span>
+              <span id="statusBadge" class="px-2 py-1 rounded-full font-medium text-xs">—</span>
+            </div>
+            <button id="toggleBtn"
+              class="text-xs font-medium px-3 py-2 rounded-lg border border-slate-300 hover:bg-slate-100 transition-colors">
+              Alihkan ke —
+            </button>
+          </div>
+        </header>
+
+        <!-- Body: catatan status -->
+        <div class="flex-1 overflow-y-auto px-6 py-5">
+          <div class="max-w-lg mx-auto space-y-4">
+            <div class="bg-white border border-slate-200 rounded-xl p-4">
+              <p class="text-xs uppercase tracking-wide text-slate-400 font-medium mb-2">Status saat ini</p>
+              <p id="statusExplain" class="text-sm text-slate-600 leading-relaxed">—</p>
+            </div>
+            <div id="lastChatCard" class="bg-white border border-slate-200 rounded-xl p-4">
+              <p class="text-xs uppercase tracking-wide text-slate-400 font-medium mb-1">Chat terakhir</p>
+              <p id="detailLastChat" class="text-sm mono text-slate-600">—</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Form balas manual -->
+        <footer class="border-t border-slate-200 bg-white px-6 py-4">
+          <div class="max-w-lg mx-auto">
+            <label class="text-xs font-medium text-slate-500 mb-1.5 block">Balas manual sebagai CS</label>
+            <div class="flex items-end gap-2">
+              <textarea id="replyText" rows="2" placeholder="Tulis balasan untuk klien ini…"
+                class="flex-1 resize-none rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500 disabled:bg-slate-100 disabled:text-slate-400"></textarea>
+              <button id="sendBtn"
+                class="shrink-0 bg-brand-500 hover:bg-brand-600 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-sm font-medium px-4 py-2.5 rounded-lg transition-colors">
+                Kirim
+              </button>
+            </div>
+            <p id="replyHint" class="text-xs text-amber-600 mt-1.5 hidden">
+              Alihkan mode ke HUMAN dulu supaya balasan ini tidak berebut dengan AI.
+            </p>
+            <p id="replyFeedback" class="text-xs text-emerald-600 mt-1.5 hidden">Pesan masuk antrean, akan segera dikirim.</p>
+          </div>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    let chats = [];
+    let selectedNomorWa = null;
+    let isSubmitting = false;
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str == null ? '' : String(str);
+      return div.innerHTML;
+    }
+
+    function timeAgo(timestampMs) {
+      if (!timestampMs) return 'Belum ada aktivitas';
+      const diffSec = Math.floor((Date.now() - timestampMs) / 1000);
+      if (diffSec < 60) return 'Baru saja';
+      if (diffSec < 3600) return Math.floor(diffSec / 60) + ' menit lalu';
+      if (diffSec < 86400) return Math.floor(diffSec / 3600) + ' jam lalu';
+      return Math.floor(diffSec / 86400) + ' hari lalu';
+    }
+
+    function formatFullDate(timestampMs) {
+      if (!timestampMs) return '—';
+      const d = new Date(timestampMs);
+      return d.toLocaleString('id-ID', {
+        day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit',
+      });
+    }
+
+    function renderChatList() {
+      const listEl = document.getElementById('chatList');
+      const emptyEl = document.getElementById('sidebarEmpty');
+      const countEl = document.getElementById('chatCount');
+
+      countEl.textContent = chats.length + (chats.length === 1 ? ' chat aktif' : ' chat aktif');
+
+      if (chats.length === 0) {
+        listEl.innerHTML = '';
+        listEl.classList.add('hidden');
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+      listEl.classList.remove('hidden');
+      emptyEl.classList.add('hidden');
+
+      listEl.innerHTML = chats.map(function (chat) {
+        const isAi = chat.status === 'AI';
+        const isActive = chat.nomorWa === selectedNomorWa;
+        const dotClass = isAi ? 'bg-emerald-400' : 'bg-rose-400';
+        const pulseClass = isAi ? 'pulse-ai' : '';
+
+        return (
+          '<button class="chat-row w-full text-left px-5 py-3 flex items-center gap-3 hover:bg-slate-800/60 transition-colors ' + (isActive ? 'active' : '') + '" ' +
+          'onclick="selectChat(\'' + chat.nomorWa + '\')">' +
+            '<span class="w-2 h-2 rounded-full ' + dotClass + ' ' + pulseClass + ' shrink-0"></span>' +
+            '<span class="flex-1 min-w-0">' +
+              '<span class="block text-sm font-medium text-slate-100 truncate">' + escapeHtml(chat.namaKlien) + '</span>' +
+              '<span class="block text-xs mono text-slate-400 truncate">' + escapeHtml(chat.nomorWa.replace('@c.us', '')) + '</span>' +
+            '</span>' +
+            '<span class="text-[10px] text-slate-500 shrink-0">' + timeAgo(chat.lastChat) + '</span>' +
+          '</button>'
+        );
+      }).join('');
+    }
+
+    function renderDetail() {
+      const chat = chats.find(function (c) { return c.nomorWa === selectedNomorWa; });
+      const emptyState = document.getElementById('emptyState');
+      const detail = document.getElementById('chatDetail');
+
+      if (!chat) {
+        emptyState.classList.remove('hidden');
+        detail.classList.add('hidden');
+        return;
+      }
+      emptyState.classList.add('hidden');
+      detail.classList.remove('hidden');
+
+      const isAi = chat.status === 'AI';
+
+      document.getElementById('detailName').textContent = chat.namaKlien;
+      document.getElementById('detailNumber').textContent = chat.nomorWa;
+      document.getElementById('detailLastChat').textContent = formatFullDate(chat.lastChat);
+
+      const badge = document.getElementById('statusBadge');
+      badge.textContent = isAi ? 'AI aktif' : 'Butuh CS';
+      badge.className = 'px-2 py-1 rounded-full font-medium text-xs ' +
+        (isAi ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700');
+
+      document.getElementById('statusExplain').textContent = isAi
+        ? 'Bot AI sedang menjawab otomatis untuk klien ini berdasarkan data di Informasi_Bisnis.'
+        : 'Bot sedang tidak menjawab. Klien ini menunggu balasan manual dari CS.';
+
+      const toggleBtn = document.getElementById('toggleBtn');
+      toggleBtn.textContent = isAi ? 'Alihkan ke HUMAN' : 'Alihkan ke AI';
+      // Tambahkan baris ini untuk membuka kembali kunci tombol setelah proses selesai
+      toggleBtn.disabled = false; 
+
+      toggleBtn.onclick = function () { toggleStatus(chat.nomorWa, isAi ? 'HUMAN' : 'AI'); };
+
+      const replyText = document.getElementById('replyText');
+      const sendBtn = document.getElementById('sendBtn');
+      const replyHint = document.getElementById('replyHint');
+
+      replyText.disabled = false; // tetap boleh dipakai kapan pun, hanya diberi peringatan saat AI aktif
+      sendBtn.disabled = isSubmitting;
+      replyHint.classList.toggle('hidden', !isAi);
+    }
+
+    function selectChat(nomorWa) {
+      selectedNomorWa = nomorWa;
+      document.getElementById('replyFeedback').classList.add('hidden');
+      renderChatList();
+      renderDetail();
+    }
+
+    function toggleStatus(nomorWa, statusBaru) {
+      const toggleBtn = document.getElementById('toggleBtn');
+      toggleBtn.disabled = true;
+      toggleBtn.textContent = 'Memproses…';
+
+      google.script.run
+        .withSuccessHandler(function () {
+          loadChats();
+        })
+        .withFailureHandler(function (err) {
+          toggleBtn.disabled = false;
+          alert('Gagal mengubah status: ' + (err && err.message ? err.message : err));
+        })
+        .toggleBotStatus(nomorWa, statusBaru);
+    }
+
+    function sendReply() {
+      if (isSubmitting || !selectedNomorWa) return;
+      const textarea = document.getElementById('replyText');
+      const text = textarea.value.trim();
+      if (!text) return;
+
+      isSubmitting = true;
+      const sendBtn = document.getElementById('sendBtn');
+      sendBtn.disabled = true;
+      sendBtn.textContent = 'Mengirim…';
+
+      google.script.run
+        .withSuccessHandler(function () {
+          isSubmitting = false;
+          sendBtn.disabled = false;
+          sendBtn.textContent = 'Kirim';
+          textarea.value = '';
+          const feedback = document.getElementById('replyFeedback');
+          feedback.classList.remove('hidden');
+          setTimeout(function () { feedback.classList.add('hidden'); }, 3000);
+        })
+        .withFailureHandler(function (err) {
+          isSubmitting = false;
+          sendBtn.disabled = false;
+          sendBtn.textContent = 'Kirim';
+          alert('Gagal mengirim: ' + (err && err.message ? err.message : err));
+        })
+        .kirimPesanDariCS(selectedNomorWa, text);
+    }
+
+    function loadChats() {
+      google.script.run
+        .withSuccessHandler(function (result) {
+          chats = result || [];
+          renderChatList();
+          renderDetail();
+        })
+        .withFailureHandler(function (err) {
+          console.error('Gagal memuat chat:', err);
+        })
+        .getLiveChats();
+    }
+
+    document.getElementById('sendBtn').addEventListener('click', sendReply);
+    document.getElementById('replyText').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendReply();
+      }
+    });
+
+    loadChats();
+    setInterval(loadChats, 5000); // polling setiap 5 detik, sinkron dengan perubahan dari Node.js
+  </script>
+</body>
+</html>
