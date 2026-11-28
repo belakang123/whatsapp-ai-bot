@@ -56,3 +56,14 @@ Sesi login tersimpan di folder `auth_info/`, jadi kamu **tidak perlu scan ulang*
 4. **Dashboard GAS** — Web App + Tailwind untuk monitoring & toggle status AI/HUMAN.
 
 Kabarin aja kalau mau lanjut ke bagian Google Sheets — itu logis jadi langkah berikutnya karena baik AI maupun dashboard sama-sama bergantung ke situ.
+
+## Provider AI Cadangan
+
+Bot dapat menggunakan Gemini dan Groq. Isi `GROQ_API_KEY` di `.env` dari dashboard Groq. Jika kedua API key tersedia, Gemini dicoba terlebih dahulu dan Groq otomatis menjadi cadangan ketika Gemini gagal. Jika hanya satu key yang diisi, bot memakai provider tersebut.
+
+```env
+GEMINI_API_KEY=...
+GROQ_API_KEY=...
+```
+
+Google Sheets tetap harus dikonfigurasi karena bot mengambil konteks bisnis serta status sesi dari sana. Setelah mengubah `.env`, restart bot agar konfigurasi baru terbaca.

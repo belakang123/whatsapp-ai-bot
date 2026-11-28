@@ -1,6 +1,6 @@
 import { env } from '../config/env.js';
 import { getChatSession, upsertChatSession, getBusinessInfo, getCompanyInfo } from '../services/sheetsService.js';
-import { generateAIResponse } from '../services/geminiService.js';
+import { generateAIResponse } from '../services/aiService.js';
 
 /**
  * Mengekstrak teks polos dari berbagai tipe pesan WhatsApp.
@@ -44,9 +44,9 @@ export async function handleIncomingMessage(sock, msg) {
     !env.googleSheetId ||
     !env.googleServiceAccountEmail ||
     !env.googlePrivateKey ||
-    !env.geminiApiKey
+    (!env.geminiApiKey && !env.groqApiKey)
   ) {
-    console.log('⚠️  Kredensial Google Sheets / Gemini belum lengkap di .env. Melewati pemrosesan AI.');
+    console.log('⚠️  Kredensial Google Sheets atau API AI belum lengkap di .env. AI membutuhkan Google Sheets dan minimal salah satu GEMINI_API_KEY/GROQ_API_KEY.');
     return;
   }
 
